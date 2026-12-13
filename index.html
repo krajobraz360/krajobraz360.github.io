@@ -1,0 +1,543 @@
+<!doctype html>
+<html lang="pl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Krajobraz360 – analiza oddziaływania inwestycji na krajobraz</title>
+<meta name="description" content="Analiza oddziaływania na krajobraz (Visual Impact Assessment) dla farm fotowoltaicznych, wiatrowych, magazynów energii i innych inwestycji. Model 3D z danych LiDAR, tysiące panoram 360°, mapa siły oddziaływania i gotowy raport.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Jost:wght@400;500;600&family=Source+Serif+4:opsz,wght@8..60,400;8..60,600&display=swap" rel="stylesheet">
+<style>
+:root{
+  --blanc:#f7f4ed; --noir:#1d1d1b; --outremer:#27408b; --accent:#27408b; --sand:#ece7da; --vermillon:#d6452f; --jaune:#f2be2e; --vert:#2f5f4b; --ombre:#3a322d; --rose:#e3c9b4; --gris:#8a8377;
+  --rule:rgba(38,36,34,.9);
+  --c1:#ef3b2c; --c2:#fd8d3c; --c3:#ffe98a; --c4:#8fd65a; --c5:#4aa3f0; --c0:#7d7a75;
+  --serif:"Source Serif 4",Georgia,serif;
+  --f:"Jost","Century Gothic",sans-serif;
+  --w:1240px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{margin:0;background:var(--blanc);color:var(--noir);font:400 18px/1.5 var(--f);-webkit-font-smoothing:antialiased;overflow-x:hidden}
+img{max-width:100%;height:auto;display:block}
+a{color:inherit}
+.wrap{max-width:var(--w);margin:0 auto;padding:0 28px}
+.mono{font:500 .74rem/1.3 var(--f);letter-spacing:.2em;text-transform:uppercase}
+h1,h2,h3{font-family:var(--f);font-weight:700;margin:0;text-wrap:balance}
+h1{font-size:clamp(2.7rem,8.6vw,7.6rem);line-height:.9;letter-spacing:-.035em;text-transform:uppercase}
+h2{font-size:clamp(2rem,4.7vw,3.9rem);line-height:.98;letter-spacing:-.025em}
+h3{font-size:1.4rem;line-height:1.12;letter-spacing:-.01em}
+p{margin:0 0 1em;text-wrap:pretty}
+.lead{font-size:clamp(1.12rem,1.55vw,1.32rem);line-height:1.42;max-width:44ch}
+em.mag{font-style:normal;color:var(--accent)}
+
+nav{position:fixed;inset:0 0 auto 0;z-index:50;background:var(--blanc);border-bottom:2px solid var(--noir)}
+nav .wrap{display:flex;align-items:stretch;justify-content:space-between;height:60px;gap:16px}
+.logo{font:700 1.2rem/1 var(--f);letter-spacing:-.01em;text-decoration:none;display:flex;align-items:center;gap:10px;text-transform:uppercase}
+.logo svg{width:28px;height:28px}
+.logo sup{display:none}
+nav ul{display:flex;gap:28px;list-style:none;margin:0;padding:0;align-items:center}
+nav ul a{text-decoration:none;font:500 .78rem var(--f);letter-spacing:.14em;text-transform:uppercase}
+nav ul a:hover{color:var(--accent)}
+.btn{display:inline-flex;align-items:center;background:var(--accent);color:var(--blanc);font:500 .82rem/1 var(--f);letter-spacing:.16em;text-transform:uppercase;padding:18px 24px;text-decoration:none;border:0;cursor:pointer}
+.btn:hover{background:var(--noir)}
+.btn.ghost{background:transparent;color:inherit;box-shadow:inset 0 0 0 2px currentColor}
+.btn.ghost:hover{background:var(--noir);color:var(--blanc)}
+nav .btn{padding:0 22px;white-space:nowrap}
+@media(max-width:480px){nav .btn{padding:0 14px;font-size:.7rem;letter-spacing:.1em}.logo{font-size:1.02rem}}
+@media(max-width:900px){nav ul{display:none}}
+
+.hero{position:relative;padding:118px 0 0;overflow:hidden}
+.hero-top{position:relative;z-index:2;display:grid;grid-template-columns:1fr;gap:26px}
+.hero-top .side{display:grid;grid-template-columns:minmax(0,46ch) auto;gap:30px;align-items:end;justify-content:space-between;border-top:2px solid var(--noir);padding-top:22px}
+@media(max-width:820px){.hero-top .side{grid-template-columns:1fr}}
+.cta{display:flex;flex-wrap:wrap;gap:12px}
+.model{position:relative;margin:26px auto 0;max-width:1560px;padding:0 12px;user-select:none;touch-action:pan-y}
+.model::before{content:"";position:absolute;right:7%;top:-6%;width:34%;aspect-ratio:1;border-radius:50%;background:var(--jaune)}
+.model .stack{position:relative;aspect-ratio:2400/1392}
+.model img{position:absolute;inset:0;width:100%;height:100%;object-fit:contain;-webkit-user-drag:none}
+.model .top{clip-path:inset(0 0 0 var(--cut,55%))}
+.model .bar{position:absolute;top:0;bottom:0;left:var(--cut,55%);width:2px;background:var(--noir);transform:translateX(-1px);cursor:ew-resize}
+.model .knob{position:absolute;top:50%;left:50%;width:52px;height:52px;background:var(--noir);transform:translate(-50%,-50%);display:grid;place-items:center;color:var(--blanc);font:500 18px var(--f)}
+.model .tag{position:absolute;bottom:3%;padding:8px 12px;background:var(--noir);color:var(--blanc)}
+.model .tag.l{left:2%}.model .tag.r{right:2%;background:var(--jaune);color:var(--noir)}
+
+.ribbon{background:var(--outremer);color:var(--blanc)}
+.ribbon .wrap{display:grid;grid-template-columns:1.5fr 1fr 1fr 1fr}
+.stat{padding:34px 22px 30px 0}
+.stat+.stat{padding-left:22px;border-left:2px solid rgba(237,230,214,.35)}
+.stat b{display:block;font:700 clamp(2.4rem,5.4vw,5rem)/.9 var(--f);letter-spacing:-.04em;margin-bottom:12px}
+.stat:first-child b{color:var(--jaune)}
+.stat span{font-size:.98rem;line-height:1.3;display:block;max-width:22ch}
+@media(max-width:820px){.ribbon .wrap{grid-template-columns:1fr 1fr}.stat:nth-child(3){border-left:0;padding-left:0}.stat:nth-child(n+3){border-top:2px solid rgba(237,230,214,.35)}}
+
+section{padding:120px 0}
+.head{display:grid;grid-template-columns:1.25fr .75fr;gap:48px;align-items:end;margin-bottom:60px}
+.head .mono{margin-bottom:18px;display:block}
+@media(max-width:860px){.head{grid-template-columns:1fr;gap:20px}section{padding:78px 0}}
+
+.cards{display:grid;grid-template-columns:repeat(3,1fr);align-items:end}
+.card{padding:30px 28px 34px;min-height:340px;display:flex;flex-direction:column;justify-content:flex-end}
+.card:nth-child(1){background:var(--jaune);min-height:420px}
+.card:nth-child(2){background:var(--rose)}
+.card:nth-child(3){background:var(--vert);color:var(--blanc);min-height:380px}
+.card .mono{display:block;margin-bottom:auto}
+.card h3{margin-top:40px;font-size:1.6rem}
+.card p{margin:12px 0 0;font-size:1.02rem;line-height:1.4}
+@media(max-width:860px){.cards{grid-template-columns:1fr}.card{min-height:0!important}}
+
+.pano{background:var(--ombre);color:var(--blanc)}
+.pano-ui{display:flex;flex-wrap:wrap;gap:14px 28px;justify-content:space-between;align-items:center;margin-bottom:0}
+.seg{display:inline-flex;flex-wrap:wrap}
+.seg button{all:unset;cursor:pointer;padding:13px 18px;font:500 .76rem var(--f);letter-spacing:.14em;text-transform:uppercase;box-shadow:inset 0 0 0 2px var(--blanc);margin-right:-2px}
+.seg button[aria-pressed=true]{background:var(--blanc);color:var(--noir)}
+#layer button[aria-pressed=true]{background:var(--jaune);box-shadow:inset 0 0 0 2px var(--jaune)}
+.seg button:focus-visible{outline:3px solid var(--vermillon);outline-offset:2px}
+.viewer{position:relative;height:min(56vw,480px);margin-top:14px;overflow:hidden;cursor:grab;background:#55504a repeat-x 0 50%/auto 235%;touch-action:pan-y}
+.viewer:active{cursor:grabbing}
+.viewer .hint{position:absolute;right:0;bottom:0;background:var(--noir);color:var(--blanc);padding:8px 12px}
+.viewer .info{position:absolute;left:0;top:0;background:var(--blanc);color:var(--noir);padding:10px 14px;font:500 .92rem/1.3 var(--f)}
+.viewer .info b{font-weight:700}
+canvas#scale{display:block;width:100%;height:44px;background:var(--noir)}
+.legend{display:flex;flex-wrap:wrap;gap:8px 20px;margin-top:18px;font-size:.92rem}
+.legend i{display:inline-block;width:12px;height:12px;margin-right:8px;vertical-align:-1px}
+.note{font-size:.92rem;line-height:1.4;opacity:.75;margin-top:16px;max-width:80ch}
+
+.res{display:grid;grid-template-columns:1.1fr .9fr;gap:54px;align-items:start}
+@media(max-width:940px){.res{grid-template-columns:1fr}}
+figure{margin:0}
+.fig{background:var(--noir);color:var(--blanc)}
+.fig figcaption,.cap{font-size:.9rem;line-height:1.35;padding:14px 18px}
+table{width:100%;border-collapse:collapse;font-size:1.02rem;border-bottom:2px solid var(--noir)}
+th{font:500 .68rem var(--f);letter-spacing:.16em;text-transform:uppercase;text-align:right;padding:0 0 12px 10px}
+th:first-child,td:first-child{text-align:left;padding-left:0}
+td{padding:14px 0 14px 10px;border-top:2px solid var(--noir);text-align:right;font-variant-numeric:tabular-nums}
+td:first-child{font-weight:500}
+td i{display:inline-block;width:14px;height:14px;margin-right:10px;vertical-align:-1px;box-shadow:0 0 0 1.5px var(--noir)}
+.barcell{width:30%}
+.barcell div{height:14px;margin-left:auto;box-shadow:0 0 0 1.5px var(--noir)}
+.curve{margin-top:54px}
+.curve .fig img{padding:22px 16px 6px}
+
+#metoda{background:var(--vert);color:var(--blanc)}
+.steps{counter-reset:s}
+.step{counter-increment:s;display:grid;grid-template-columns:150px 1fr 1.4fr auto;gap:28px;align-items:baseline;padding:26px 0;border-top:2px solid rgba(237,230,214,.55)}
+.step:last-child{border-bottom:2px solid rgba(237,230,214,.55)}
+.step::before{content:counter(s);font:700 clamp(3.4rem,6vw,5.4rem)/.8 var(--f);letter-spacing:-.05em;color:var(--jaune)}
+.step h3{font-size:1.65rem}
+.step p{margin:0;font-size:1.04rem;line-height:1.4}
+.step .gate{font:500 .68rem var(--f);letter-spacing:.16em;text-transform:uppercase;background:var(--blanc);color:var(--vert);padding:7px 10px;white-space:nowrap}
+@media(max-width:900px){.step{grid-template-columns:70px 1fr;gap:8px 18px}.step p,.step .gate{grid-column:2;justify-self:start}}
+.strip{display:grid;grid-template-columns:1.3fr 1fr 1fr;gap:0;margin-top:70px}
+.strip figure{background:var(--noir)}
+.strip img{aspect-ratio:16/10;object-fit:cover;width:100%}
+@media(max-width:760px){.strip{grid-template-columns:1fr}}
+
+.two{display:grid;grid-template-columns:1fr 1fr;gap:64px}
+@media(max-width:860px){.two{grid-template-columns:1fr;gap:40px}}
+.list{list-style:none;margin:0;padding:0;counter-reset:l}
+.list li{padding:20px 0;border-top:2px solid var(--noir);display:grid;grid-template-columns:44px 1fr;gap:6px;counter-increment:l}
+.list li:last-child{padding-bottom:0}
+.list li::before{content:counter(l,upper-alpha);font:700 1.3rem/1.2 var(--f);color:var(--accent)}
+.list b{display:block;font-weight:700;font-size:1.15rem}
+.list span{font-size:1.02rem;line-height:1.4}
+
+.team{background:var(--jaune)}
+.people{display:grid;grid-template-columns:1fr 1fr;gap:0}
+@media(max-width:860px){.people{grid-template-columns:1fr}}
+.person{background:var(--blanc);border:2px solid var(--noir)}
+.person+.person{border-left:0}
+@media(max-width:860px){.person+.person{border-left:2px solid var(--noir);margin-top:24px}}
+.person{display:flex;flex-direction:column}.pbody{flex:1}
+.photo{position:relative;aspect-ratio:4/3.4;background:var(--rose) radial-gradient(circle,var(--noir) 1.6px,transparent 2px) 0 0/22px 22px;display:grid;place-items:center;text-align:center;border-bottom:2px solid var(--noir)}
+.photo img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.photo>div{background:var(--blanc);padding:14px 18px;border:2px solid var(--noir)}
+.photo svg{display:none}
+.pbody{padding:28px 28px 32px}
+.pbody .mono{display:block;margin-bottom:12px;color:var(--accent)}
+.pbody h3{font-size:clamp(1.8rem,3vw,2.6rem);letter-spacing:-.03em;line-height:1}
+.bio{margin-top:20px;padding-top:16px;border-top:2px solid var(--noir);color:var(--gris);font-size:1.02rem;min-height:170px}
+
+details{border-top:2px solid var(--noir);padding:20px 0}
+details:last-child{border-bottom:2px solid var(--noir)}
+summary{cursor:pointer;font:700 1.25rem/1.2 var(--f);list-style:none;display:flex;justify-content:space-between;gap:20px}
+summary::-webkit-details-marker{display:none}
+summary::after{content:"+";color:var(--accent);font-weight:500}
+details[open] summary::after{content:"–"}
+details p{margin:12px 0 0;max-width:62ch}
+
+.contact{background:var(--accent);color:var(--blanc);padding:130px 0 120px}
+.contact h2{font-size:clamp(2.5rem,7.4vw,6.4rem);line-height:.9;letter-spacing:-.035em;text-transform:uppercase;max-width:14ch;margin:18px 0 30px}
+.contact .lead{margin:0 0 30px}
+.contact .btn{background:var(--noir)}
+.contact .btn:hover{background:var(--blanc);color:var(--noir)}
+.contact .btn.ghost{background:transparent}
+footer{background:var(--noir);color:var(--blanc);padding:26px 0 34px;font-size:.88rem}
+footer .wrap{display:flex;flex-wrap:wrap;gap:10px 30px;justify-content:space-between}
+.todo{outline:2px dashed var(--jaune);outline-offset:4px}
+
+body{font:400 18px/1.6 var(--serif)}
+h1{font-size:clamp(2.4rem,5.4vw,4.7rem);font-weight:500;line-height:1.02;letter-spacing:-.025em;text-transform:none}
+h2,h3{font-weight:500}
+.lead{font-size:clamp(1.08rem,1.4vw,1.22rem);line-height:1.55}
+nav{border-bottom:1px solid var(--noir)}
+.logo{font-weight:500;text-transform:none;font-size:1.15rem}
+.btn:hover{background:var(--noir)}
+.btn.ghost{box-shadow:inset 0 0 0 1.5px currentColor}
+.hero{padding-top:128px}
+.hero-top{grid-template-columns:1.3fr .7fr;gap:48px;align-items:end}
+.hero-top .side{display:block;border:0;padding:0}
+.hero-top .cta{margin-top:24px}
+@media(max-width:900px){.hero-top{grid-template-columns:1fr}}
+.model::before{display:none}
+.model .bar{width:1px}
+.model .knob{background:var(--accent);width:46px;height:46px}
+.model .tag.r{background:var(--noir);color:var(--blanc)}
+.ribbon{background:var(--blanc);color:var(--noir);border-block:1px solid var(--noir)}
+.stat+.stat{border-left:1px solid var(--noir)}
+.stat b{font-weight:500;font-size:clamp(2rem,4vw,3.4rem);line-height:1;letter-spacing:-.03em;color:var(--accent)}
+.stat:first-child b{color:var(--accent)}
+@media(max-width:820px){.stat:nth-child(n+3){border-top:1px solid var(--noir)}}
+.cards{gap:24px;align-items:stretch}
+.card,.card:nth-child(1),.card:nth-child(2),.card:nth-child(3){background:#fbf9f4;color:var(--noir);min-height:290px;border:1px solid var(--noir);border-top:4px solid var(--accent)}
+.card:nth-child(2){border-top-color:var(--vert)}.card:nth-child(3){border-top-color:var(--vermillon)}
+.card h3{font-size:1.4rem}.card .mono{color:#5d5a52}
+.pano{background:var(--noir)}
+.seg button{box-shadow:inset 0 0 0 1px var(--blanc);margin-right:-1px}
+#layer button[aria-pressed=true]{background:var(--blanc);box-shadow:inset 0 0 0 1px var(--blanc)}
+table{border-bottom:1px solid var(--noir)}td{border-top:1px solid var(--noir)}
+td i,.barcell div{box-shadow:0 0 0 1px var(--noir)}
+#metoda{background:var(--sand);color:var(--noir)}
+.step{border-top:1px solid var(--noir)}.step:last-child{border-bottom:1px solid var(--noir)}
+.step::before{color:var(--accent);font-weight:500}
+.step h3{font-size:1.5rem}
+.step .gate{background:var(--accent);color:var(--blanc)}
+.list li{border-top:1px solid var(--noir)}.list li::before{font-weight:500}
+.list b{font:500 1.18rem/1.3 var(--f)}
+.team{background:var(--sand)}
+.people{gap:28px}
+.person{display:grid;grid-template-columns:40% 1fr;border:1px solid var(--noir);background:#fbf9f4}
+.person+.person{border-left:1px solid var(--noir);margin-top:0}
+.photo{aspect-ratio:auto;min-height:320px;background:#ddd6c6;border-bottom:0;border-right:1px solid var(--noir)}
+.photo>div{border:1px solid var(--noir);background:#fbf9f4}
+.pbody h3{font-size:clamp(1.6rem,2.4vw,2.1rem);letter-spacing:-.02em;line-height:1.08}
+.bio{border-top:1px solid var(--noir);min-height:140px}
+@media(max-width:560px){.person{grid-template-columns:1fr}.photo{border-right:0;border-bottom:1px solid var(--noir);min-height:240px}}
+details{border-top:1px solid var(--noir)}details:last-child{border-bottom:1px solid var(--noir)}
+summary{font-weight:500}
+.contact{background:var(--accent)}
+.contact h2{text-transform:none;font-size:clamp(2.2rem,5vw,4.2rem);line-height:1.02;letter-spacing:-.025em;max-width:16ch}
+.contact .btn{background:var(--blanc);color:var(--accent)}
+.contact .btn.ghost{background:transparent;color:var(--blanc)}
+.todo{outline:1.5px dashed currentColor}
+.cmp{width:100%;border-collapse:collapse;font-size:1rem;line-height:1.4;border-bottom:1px solid var(--noir)}
+.cmp th,.cmp td{text-align:left;vertical-align:top;padding:16px 18px;border-top:1px solid var(--noir)}
+.cmp thead th{font:500 1.1rem/1.25 var(--f);letter-spacing:0;text-transform:none;border-top:0;padding-bottom:18px}
+.cmp tbody th{font:500 .74rem/1.4 var(--f);letter-spacing:.16em;text-transform:uppercase;width:17%;padding-left:0;color:#5d5a52}
+.cmp .us{background:var(--accent);color:var(--blanc)}
+.cmp thead .us{border-top:0}
+.cmp td.us{border-top-color:rgba(247,244,237,.35)}
+.cmpwrap{overflow-x:auto}.cmp{min-width:760px}
+.rig{display:grid;grid-template-columns:1fr 1fr;gap:64px;margin-top:72px}
+@media(max-width:860px){.rig{grid-template-columns:1fr;gap:44px}}
+.rig h3{font-size:1.5rem;margin-bottom:18px}
+.spec{margin:0;display:grid;grid-template-columns:auto 1fr;border-bottom:1px solid var(--noir)}
+.spec dt,.spec dd{margin:0;padding:11px 0;border-top:1px solid var(--noir)}
+.spec dt{font:500 .74rem/1.9 var(--f);letter-spacing:.14em;text-transform:uppercase;color:#5d5a52;padding-right:24px}
+.spec dd{font-variant-numeric:tabular-nums}
+.limits{margin:0;padding:0;list-style:none;border-bottom:1px solid var(--noir)}
+.limits li{padding:13px 0;border-top:1px solid var(--noir)}
+.limits b{font:500 1.05rem var(--f)}
+.pubs{margin-top:56px;padding:22px 24px;border:1px solid var(--noir);background:#fbf9f4}
+.pubs .mono{display:block;margin-bottom:8px;color:#5d5a52}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+.ribbon .wrap{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,3fr);gap:0 40px;padding-block:34px}
+.src-head .mono{display:block;color:var(--accent);margin-bottom:12px}
+.src-head p{margin:0;font-size:1rem;line-height:1.45;max-width:34ch}
+.srcs{list-style:none;margin:0;padding:0;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:0 28px}
+.srcs li{padding:14px 0 16px;border-top:1px solid var(--noir);min-width:0}
+.srcs .mono{display:block;font-size:.68rem;color:var(--gris);margin-bottom:6px}
+.srcs b{display:block;font:500 1.18rem/1.2 var(--f);letter-spacing:-.01em;margin-bottom:6px}
+.srcs .use{display:block;font-size:.93rem;line-height:1.4;color:var(--gris)}
+@media(max-width:980px){.ribbon .wrap{grid-template-columns:1fr;gap:22px 0}.src-head p{max-width:60ch}}
+@media(max-width:820px){.srcs{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media(max-width:480px){.srcs{grid-template-columns:1fr}}
+.people{grid-template-columns:1fr;gap:24px}
+.person{grid-template-columns:240px minmax(0,1fr);align-items:start}
+.photo{width:240px;height:300px;aspect-ratio:auto;min-height:0;align-self:start;border-right:1px solid var(--noir);border-bottom:1px solid var(--noir)}
+.bio{min-height:0;max-width:62ch}
+@media(max-width:560px){.person{grid-template-columns:1fr}.photo{width:240px;height:300px;min-height:0;border-right:1px solid var(--noir)}}
+.strip{grid-template-columns:repeat(3,minmax(0,1fr));gap:24px;margin-top:40px}
+.strip figure{background:none;margin:0}
+.strip img{display:block;border:1px solid var(--noir)}
+.strip .cap{padding:10px 0 0;color:var(--noir)}
+@media(max-width:760px){.strip{grid-template-columns:1fr}}
+.cmp thead .thnote{display:block;font:400 .9rem/1.3 var(--f);color:#5d5a52;margin-top:4px}
+nav ul{gap:22px}nav ul a{white-space:nowrap}
+@media(max-width:1180px){nav ul{display:none}}
+.res{grid-template-columns:minmax(0,1fr);gap:28px;max-width:900px}.res .fig{margin:0}
+.cmp thead tr.grp th{font:500 .74rem/1.3 var(--f);letter-spacing:.16em;text-transform:uppercase;padding:14px 18px 10px;color:#5d5a52}
+.cmp thead tr.grp th[colspan]{border-bottom:1px solid var(--noir)}
+.cmp thead tr.grp th.us{color:var(--blanc);padding-bottom:0}
+.cmp thead tr:not(.grp) th{padding-top:12px}
+.hero-top{grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+.hero-top .lead{max-width:60ch;margin:0}
+.hero-top .cta{margin-top:22px;display:flex;flex-wrap:wrap;gap:12px}
+#rzetelnosc .head{grid-template-columns:minmax(0,1fr);gap:22px;align-items:start}
+#rzetelnosc .head .lead{max-width:68ch;margin:0}
+.person{grid-template-columns:clamp(160px,30vw,300px) minmax(0,1fr);align-items:start}
+.photo{width:100%;height:auto;aspect-ratio:4/5}
+.pbody{align-self:center}
+@media(max-width:560px){.person{grid-template-columns:1fr}.photo{width:min(100%,320px);height:auto;aspect-ratio:4/5}.pbody{align-self:start}}
+.person{align-items:stretch}
+.photo{align-self:stretch;aspect-ratio:auto;height:auto}
+.photo::before{content:"";display:block;padding-top:125%}
+.photo img{object-fit:cover}
+@media(max-width:560px){.photo{align-self:start;aspect-ratio:4/5}.photo::before{display:none}}
+</style>
+</head>
+<body>
+
+<nav><div class="wrap">
+  <a class="logo" href="#top" aria-label="Krajobraz360">
+    <svg viewBox="0 0 32 32" aria-hidden="true"><rect width="32" height="32" fill="#27408b"/><path d="M0 20h32" stroke="#f7f4ed" stroke-width="2"/><circle cx="16" cy="13" r="3.5" fill="#f7f4ed"/></svg>
+    <span>Krajobraz360</span>
+  </a>
+  <ul>
+    <li><a href="#zespol">Zespół</a></li>
+    <li><a href="#dla-kogo">Dla kogo</a></li>
+    <li><a href="#rzetelnosc">Porównanie</a></li>
+    <li><a href="#przyklad">Przykład</a></li>
+    <li><a href="#efekt">Co otrzymujesz</a></li>
+    <li><a href="#faq">Pytania</a></li>
+  </ul>
+  <a class="btn" href="#kontakt">Zapytaj o wycenę</a>
+</div></nav>
+
+<header class="hero" id="top">
+  <div class="wrap hero-top">
+    <div>
+      <span class="mono">Analiza oddziaływania na krajobraz · Visual Impact Assessment</span>
+      <h1 style="margin-top:20px">Ile Twojej inwestycji będzie <em class="mag">widoczne</em>?</h1>
+    </div>
+    <div class="side">
+      <p class="lead">Budujemy model 3D okolicy, liczymy tysiące panoram 360° i&nbsp;mierzymy, jaką część pola widzenia w&nbsp;każdym miejscu zajmie planowana inwestycja.</p>
+      <div class="cta">
+        <a class="btn" href="#kontakt">Zapytaj o wycenę</a>
+        <a class="btn ghost" href="#przyklad">Zobacz przykład</a>
+      </div>
+    </div>
+  </div>
+  <div class="model" id="model" aria-label="Model 3D terenu: widok realistyczny i zasięg widoczności. Przeciągnij suwak.">
+    <div class="stack">
+      <img src="assets/hero-real.webp" alt="Model 3D okolicy z planowaną farmą fotowoltaiczną" width="2600" height="1508">
+      <img class="top" src="assets/hero-analysis.webp" alt="Ten sam model z zasięgiem widoczności inwestycji" width="2600" height="1508">
+      <span class="tag l mono">Model 3D terenu</span>
+      <span class="tag r mono">Zasięg widoczności inwestycji</span>
+      <div class="bar"><div class="knob" role="slider" tabindex="0" aria-label="Porównaj widok i analizę" aria-valuemin="0" aria-valuemax="100" aria-valuenow="55"><svg width="24" height="14" viewBox="0 0 24 14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M2 7h20M7 2 2 7l5 5M17 2l5 5-5 5"/></svg></div></div>
+    </div>
+  </div>
+</header>
+
+<section class="team" id="zespol">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="mono">Zespół</span><h2>Każdą analizę wykonujemy osobiście</h2></div>    </div>
+    <div class="people">
+      <article class="person">
+        <div class="photo"><img src="assets/jakub-krukar-600.webp" srcset="assets/jakub-krukar-400.webp 400w, assets/jakub-krukar-600.webp 600w, assets/jakub-krukar.webp 900w" sizes="(max-width: 560px) 320px, 300px" alt="Prof. dr Jakub Krukar" width="900" height="1350" style="object-position:50% 18%"></div>
+        <div class="pbody">
+          <h3>Prof. dr Jakub Krukar</h3>
+          <div class="bio">Kierownik Laboratorium Kognitywistyki Przestrzeni (Spatial and Architectural Cognition/Computation Lab) w&nbsp;Instytucie Geoinformatyki Uniwersytetu w&nbsp;Muenster (Niemcy). Autor licznych publikacji naukowych, w&nbsp;tym algorytmów przewidujących, jak widoczna przestrzeń wpływa na percepcję człowieka. Prowadzi wspólne projekty badawcze z&nbsp;Future Cities Lab w&nbsp;Singapurze, ETH w&nbsp;Zurychu oraz Politechniką Paryską. Współautor europejskich wytycznych CEN o&nbsp;uwzględnianiu wartości społecznych w&nbsp;komputerowych modelach budynków. Od 2025&nbsp;r. niezależny ekspert Komisji Europejskiej oceniający projekty cyfryzacji dziedzictwa kulturowego w&nbsp;programie Horyzont Europa.</div>
+        </div>
+      </article>
+      <article class="person">
+        <div class="photo"><img src="assets/piotr-sobczynski-600.webp" srcset="assets/piotr-sobczynski-400.webp 400w, assets/piotr-sobczynski-600.webp 600w, assets/piotr-sobczynski.webp 900w" sizes="(max-width: 560px) 320px, 300px" alt="dr inż. Piotr Sobczyński" width="900" height="1350" style="object-position:50% 15%"></div>
+        <div class="pbody">
+          <h3>dr inż. Piotr Sobczyński</h3>
+          <div class="bio">Doktor nauk technicznych w&nbsp;dyscyplinie inżynieria środowiska, stopień uzyskał na Politechnice Wrocławskiej. Ma 15 lat doświadczenia w&nbsp;doradztwie dla inwestorów, przede wszystkim w&nbsp;ocenach oddziaływania na środowisko. Autor i&nbsp;współautor kilkudziesięciu raportów o&nbsp;oddziaływaniu przedsięwzięć na środowisko, w&nbsp;tym jako kierownik interdyscyplinarnych zespołów autorskich. Współautor publikacji naukowych z&nbsp;zakresu emisji odorów, olfaktometrii dynamicznej i&nbsp;modelowania zasięgu oddziaływania zapachowego obiektów komunalnych i&nbsp;przemysłowych. Specjalizuje się w&nbsp;komputerowym modelowaniu procesów zachodzących w&nbsp;środowisku, w&nbsp;tym rozprzestrzeniania zanieczyszczeń w&nbsp;powietrzu i&nbsp;propagacji hałasu.</div>
+        </div>
+      </article>
+    </div>
+  </div>
+</section>
+
+
+<section id="dla-kogo">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="mono">Dla kogo</span><h2>Dla inwestorów, projektantów i&nbsp;gmin</h2></div>
+    </div>
+    <div class="cards">
+      <div class="card"><span class="mono">Inwestorzy</span><h3>Elektrownie fotowoltaiczne i&nbsp;wiatrowe</h3><p>Analiza jako załącznik do karty informacyjnej przedsięwzięcia lub raportu o&nbsp;oddziaływaniu na środowisko. Wystarczy koncepcja zagospodarowania terenu oraz parametry projektowanych obiektów.</p></div>
+      <div class="card"><span class="mono">Biura projektowe i&nbsp;środowiskowe</span><h3>Analiza oddziaływania na krajobraz jako element Twojego opracowania</h3><p>Przejmujemy odpowiedzialność za analizę oddziaływania przedsięwzięcia na krajobraz: mapy, tabele, wizualizacje i&nbsp;tekst w&nbsp;układzie gotowym do włączenia do dokumentacji.</p></div>
+      <div class="card"><span class="mono">Samorządy</span><h3>Niezależna ocena i&nbsp;warianty</h3><p>Weryfikujemy, czy, skąd i&nbsp;jak mocno inwestycja będzie widoczna: z&nbsp;dróg, zabudowy mieszkaniowej i&nbsp;innych ciągów widokowych, tj. turystycznych szlaków pieszych i&nbsp;rowerowych. Porównujemy warianty wysokości i&nbsp;lokalizacji. Proponujemy rozwiązania ograniczające oddziaływanie przedsięwzięcia na krajobraz.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="rzetelnosc">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="mono">Nasza metoda</span><h2>Najbardziej naukowa metoda na rynku</h2></div>
+      <p class="lead">Zamiast mapy 2.5D liczymy pełny model 3D, a&nbsp;każdy wynik w&nbsp;raporcie ma udokumentowane źródło i&nbsp;sposób obliczenia. Tam, gdzie polskie przepisy nie precyzują, jak mierzyć wpływ na krajobraz, opieramy się na najnowszych publikacjach naukowych i&nbsp;zagranicznych normach.</p>
+    </div>
+    <div class="cmpwrap"><table class="cmp">
+      <thead><tr class="grp"><th></th><th colspan="2">Standard rynkowy</th><th class="us">Nasze podejście</th></tr><tr><th></th><th>Analiza widoczności 2.5D</th><th>Fotomontaże bez pomiaru analitycznego</th><th class="us">Krajobraz360</th></tr></thead>
+      <tbody>
+        <tr><th>Model otoczenia</th><td>Raster 2.5D: jedna wysokość na każdy piksel. Najczęściej zaniża faktyczną widoczność w&nbsp;terenie.</td><td>Brak modelu terenu. Bryła inwestycji wklejona w&nbsp;zdjęcie.</td><td class="us">Pełen model 3D: teren w&nbsp;siatce 1&nbsp;m, bryły budynków i&nbsp;korony drzew jako ich realistyczna objętość.</td></tr>
+        <tr><th>Drzewa</th><td>Korona rozciąga się do ziemi jak nieprzezroczysta kolumna lub drzewa są całkowicie pominięte.</td><td>Tylko te w&nbsp;kadrze, w&nbsp;porze roku wykonania zdjęcia.</td><td class="us">Przepuszczalność koron zmierzona z&nbsp;chmury punktów LiDAR, liczona dla stanu bezlistnego.</td></tr>
+        <tr><th>Skąd oblicza się widoczność</th><td>Z całego obszaru, ale bez obrazu tego, co widać dokładnie z&nbsp;konkretnych miejsc.</td><td>Jedynie z&nbsp;kilku miejsc wskazanych przez autora opracowania.</td><td class="us">Z całego obszaru i&nbsp;z&nbsp;tysięcy konkretnych miejsc: siatka punktów co 50&nbsp;m (w&nbsp;wymaganych przypadkach znacznie gęściej), w&nbsp;przykładzie poniżej: 1&nbsp;841 panoram.</td></tr>
+        <tr><th>Co jest wynikiem</th><td>Mapa zasięgu widoczności: skąd inwestycję widać, ale nie jak dużą część pola widzenia zajmuje.</td><td>Wrażenie wizualne.</td><td class="us">Udział inwestycji w&nbsp;polu widzenia w&nbsp;procentach i&nbsp;naukowo uzasadniona ocena siły oddziaływania.</td></tr>
+        <tr><th>Weryfikacja</th><td>Trudna: brak obrazu, który można porównać z&nbsp;terenem.</td><td>Trudna: nie wiadomo, jakie części krajobrazu pominięto.</td><td class="us">Widok z&nbsp;modelu porównywany liczbowo i&nbsp;wizualnie ze zdjęciami 360° wykonanymi w&nbsp;terenie (dostarczone wraz z&nbsp;opracowaniem).</td></tr>
+      </tbody>
+    </table></div>
+  </div>
+</section>
+
+<section class="pano" id="przyklad">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="mono">Przykład analizy · farma fotowoltaiczna z&nbsp;magazynem energii</span><h2>Stań w&nbsp;dowolnym punkcie. Zobacz to, co zobaczy mieszkaniec.</h2></div>
+    </div>
+    <div class="pano-ui">
+      <div class="seg" id="pt" role="group" aria-label="Punkt obserwacji">
+        <button data-v="259" aria-pressed="true">50 m od inwestycji</button>
+        <button data-v="298" aria-pressed="false">200 m</button>
+        <button data-v="475" aria-pressed="false">350 m</button>
+      </div>
+      <div class="seg" id="layer" role="group" aria-label="Warstwa">
+        <button data-v="before" aria-pressed="false">Stan istniejący</button>
+        <button data-v="after" aria-pressed="true">Z inwestycją</button>
+        <button data-v="classes" aria-pressed="false">Klasy krajobrazu</button>
+      </div>
+    </div>
+    <div class="viewer" id="viewer" tabindex="0" role="img" aria-label="Panorama 360° z punktu obserwacji. Przeciągnij, aby się rozejrzeć.">
+      <div class="info" id="info"></div>
+      <span class="hint mono">⟷ przeciągnij, aby się rozejrzeć</span>
+    </div>
+    <canvas id="scale" height="44" aria-hidden="true"></canvas>
+    <div class="legend" id="legend"></div>
+    <p class="note">Panoramy z&nbsp;modelu 3D zbudowanego z&nbsp;ortofotomapy i&nbsp;chmury punktów LiDAR.</p>
+  </div>
+</section>
+
+<section id="wyniki">
+  <div class="wrap">
+    <div class="head">
+      <div><span class="mono">Wynik</span><h2>Mapa siły oddziaływania</h2></div>
+    </div>
+    <div class="res">
+      <figure class="fig">
+        <img src="assets/map-annotated.webp" alt="Mapa siły oddziaływania z drogami gminnymi, skrzyżowaniami, budynkami mieszkalnymi i opisami wyniku w pięciu wybranych miejscach" width="1900" height="1675" loading="lazy">
+        <figcaption>Siła oddziaływania w&nbsp;buforze inwestycji z&nbsp;opisem wybranych punktów.</figcaption>
+      </figure>
+      <figure class="fig">
+        <img src="assets/curve.webp" alt="Wykres: udział inwestycji w panoramie maleje z odległością" width="1900" height="988" loading="lazy">
+        <figcaption>Udział inwestycji w&nbsp;panoramie a&nbsp;odległość od inwestycji.</figcaption>
+      </figure>
+    </div>
+  </div>
+</section>
+
+<section id="efekt">
+  <div class="wrap two">
+    <div>
+      <span class="mono">Co otrzymujesz</span>
+      <h2 style="margin:14px 0 26px">Komplet do dokumentacji</h2>
+    </div>
+    <div>
+      <ul class="list">
+        <li><div><b>Raport „Analiza oddziaływania na krajobraz”</b><span>Opis krajobrazu, metoda, mapy, tabele, wizualizacje, ocena.</span></div></li>
+        <li><div><b>Wizualizacje „przed i&nbsp;po”</b><span>Panoramy i&nbsp;kadry z&nbsp;punktów reprezentatywnych: najbliższy, typowy, najdalszy, najsilniejszy na drodze, na skrzyżowaniach i&nbsp;w&nbsp;punktach, gdzie mieszkają lub bywają ludzie.</span></div></li>
+        <li><div><b>Zdjęcia z&nbsp;fotomontażem inwestycji</b><span>Aktualne zdjęcia z&nbsp;najważniejszych punktów z&nbsp;wmontowaną inwestycją.</span></div></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+
+<section id="faq">
+  <div class="wrap two">
+    <div><span class="mono">Pytania</span><h2 style="margin-top:14px">Zanim napiszesz</h2></div>
+    <div>
+      <details open><summary>Czego potrzebujecie na start?</summary><p>Rysunki z&nbsp;projektem zagospodarowania terenu (DWG lub DXF) oraz parametry projektowanych obiektów. Resztą zajmujemy się my.</p></details>
+      <details><summary>Dla jakich inwestycji robicie analizy?</summary><p>Farmy fotowoltaiczne, elektrownie wiatrowe, magazyny energii, stacje i&nbsp;linie energetyczne, hale i&nbsp;inne obiekty kubaturowe. Analizujemy też inwestycje w&nbsp;sąsiedztwie zabytków i&nbsp;w&nbsp;miastach. Metoda działa dla każdego obiektu, którego bryłę da się opisać.</p></details>
+      <details><summary>Jak duży obszar analizujecie?</summary><p>W&nbsp;sytuacjach niedoprecyzowanych prawnie sugerujemy zasięg na podstawie norm zagranicznych. W&nbsp;pokazanym przykładzie to 1,5&nbsp;km wokół farmy fotowoltaicznej; dla turbin wiatrowych zasięg jest wielokrotnie większy.</p></details>
+      <details><summary>Czy mogę porównać różne warianty realizacji inwestycji?</summary><p>Tak. Wykonujemy zestawienie wariantów inwestycji na tej samej scenie 3D, dzięki czemu wyniki obliczeń są bezpośrednio porównywalne.</p></details>
+      <details><summary>Jak weryfikujecie obliczenia?</summary><p>Odwiedzamy teren, robimy zdjęcia 360° z&nbsp;najważniejszych punktów w&nbsp;okolicy i&nbsp;porównujemy je z&nbsp;naszym modelem 3D.</p></details>
+      <details><summary>Jaki jest czas realizacji?</summary><p>Standardowy czas realizacji to od 1&nbsp;do 2&nbsp;miesięcy. Za dopłatą wykonujemy analizę w&nbsp;trybie pilnym.</p></details>
+      <details><summary>Czy wykonujecie analizy w&nbsp;trybie pilnym?</summary><p>Tak. W&nbsp;zależności od lokalizacji inwestycji jesteśmy w&nbsp;stanie wykonać analizę nawet w&nbsp;ciągu dwóch tygodni, za dodatkową opłatą.</p></details>
+    </div>
+  </div>
+</section>
+
+<section class="contact" id="kontakt">
+  <div class="wrap">
+    <span class="mono">Kontakt</span>
+    <h2>Wyślij rysunek. Powiemy, co będzie widoczne.</h2>
+    <p class="lead">Opisz inwestycję w&nbsp;kilku zdaniach. Wrócimy z&nbsp;propozycją zakresu analizy, terminem realizacji i&nbsp;wyceną.</p>
+    <div class="cta">
+      <a class="btn" href="mailto:analizy@krajobraz360.pl?subject=Zapytanie%20o%20analiz%C4%99%20krajobrazow%C4%85">analizy@krajobraz360.pl</a>
+      <a class="btn ghost" href="tel:+48602451231">+48 602 451 231</a>
+    </div>
+  </div>
+</section>
+
+<footer><div class="wrap">
+  <span>© 2026 Krajobraz360 · analiza oddziaływania inwestycji na krajobraz</span>
+  <span>Dane źródłowe wizualizacji: GUGiK (ortofotomapa, LiDAR, BDOT10k), GDOŚ</span>
+</div></footer>
+
+<script>
+(function(){
+  const m=document.getElementById('model'),k=m.querySelector('.knob');let v=55,drag=false;
+  const set=x=>{v=Math.max(4,Math.min(96,x));m.style.setProperty('--cut',v+'%');k.setAttribute('aria-valuenow',Math.round(v))};
+  const at=e=>{const r=m.querySelector('.stack').getBoundingClientRect();set((e.clientX-r.left)/r.width*100)};
+  m.addEventListener('pointerdown',e=>{drag=true;m.setPointerCapture(e.pointerId);at(e)});
+  m.addEventListener('pointermove',e=>{if(drag)at(e)});
+  ['pointerup','pointercancel'].forEach(t=>m.addEventListener(t,()=>drag=false));
+  k.addEventListener('keydown',e=>{if(e.key==='ArrowLeft')set(v-4);if(e.key==='ArrowRight')set(v+4)});
+  set(55);
+})();
+
+(function(){
+  const pts={259:{d:50,k:'duża',s:'0,49',b:80},298:{d:200,k:'istotna',s:'0,065',b:85},475:{d:350,k:'umiarkowana',s:'0,027',b:95}};
+  const leg={photo:[],classes:[['#ff00ff','inwestycja'],['#87cefa','niebo'],['#deb887','grunty orne'],['#9acd32','łąki'],['#006400','roślinność wysoka'],['#404040','drogi'],['#b22222','zabudowa']]};
+  const V=document.getElementById('viewer'),C=document.getElementById('scale'),info=document.getElementById('info'),L=document.getElementById('legend');
+  let pt='259',layer='after',bearing=80,drag=null;
+  const imgW=()=>V.clientHeight*2.35*2;
+  const src=()=>`assets/pano-${pt}-${layer}.webp`;
+  Object.keys(pts).forEach(p=>['before','after','classes'].forEach(l=>{new Image().src=`assets/pano-${p}-${l}.webp`}));
+  function draw(){
+    const w=imgW(),cx=((bearing+180)%360)/360*w;
+    V.style.backgroundPositionX=(V.clientWidth/2-cx)+'px';
+    const dpr=window.devicePixelRatio||1,cw=C.clientWidth;C.width=cw*dpr;C.height=44*dpr;
+    const g=C.getContext('2d');g.scale(dpr,dpr);g.clearRect(0,0,cw,44);g.font='500 11px Jost,sans-serif';g.textAlign='center';
+    const ppd=w/360,half=cw/2/ppd;
+    for(let a=Math.ceil((bearing-half)/5)*5;a<=bearing+half;a+=5){
+      const x=cw/2+(a-bearing)*ppd,n=((a%360)+360)%360,big=n%90===0,mid=n%30===0;
+      g.fillStyle=big?'#f7f4ed':'#8a8377';g.fillRect(x,0,1,big?14:mid?10:5);
+      if(mid){g.fillStyle=big?'#ede6d6':'#b5ad9d';g.fillText(big?{0:'N',90:'E',180:'S',270:'W'}[n]:n+'°',x,32)}
+    }
+    g.fillStyle='#d6452f';g.beginPath();g.moveTo(cw/2-5,0);g.lineTo(cw/2+5,0);g.lineTo(cw/2,7);g.fill();
+  }
+  function render(){
+    V.style.backgroundImage=`url(${src()})`;const p=pts[pt];
+    info.innerHTML=`odległość <b>${p.d} m</b> · udział inwestycji w panoramie <b>${p.s} %</b>`;
+    L.innerHTML=(layer==='classes'?leg.classes:layer==='after'?leg.photo:[]).map(x=>`<span><i style="background:${x[0]}"></i>${x[1]}</span>`).join('');
+    draw();
+  }
+  function seg(id,cb){document.getElementById(id).addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;
+    [...b.parentNode.children].forEach(x=>x.setAttribute('aria-pressed',x===b));cb(b.dataset.v)})}
+  seg('pt',v=>{pt=v;bearing=pts[v].b;render()});seg('layer',v=>{layer=v;render()});
+  V.addEventListener('pointerdown',e=>{drag={x:e.clientX,b:bearing};V.setPointerCapture(e.pointerId)});
+  V.addEventListener('pointermove',e=>{if(!drag)return;bearing=drag.b-(e.clientX-drag.x)/(imgW()/360);draw()});
+  ['pointerup','pointercancel'].forEach(t=>V.addEventListener(t,()=>drag=null));
+  V.addEventListener('keydown',e=>{if(e.key==='ArrowLeft'){bearing-=10;draw()}if(e.key==='ArrowRight'){bearing+=10;draw()}});
+  window.addEventListener('resize',draw);render();
+})();
+</script>
+</body>
+</html>
